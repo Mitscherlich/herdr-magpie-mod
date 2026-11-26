@@ -7,6 +7,8 @@ import { readTrace } from "./trace.js";
 const ASSETS = "mods/magpie-routing/";
 // Icon files are Magpie's agent artwork. dsh uses deepseek-color.svg.
 // Grok Build's id is grok and its icon is xai.svg; Magpie has no grok-build file.
+// Antigravity's app id is antigravity. Its CLI is agy; a token or User-Agent
+// that says agy-cli is that same CLI. Both use antigravity-color.svg.
 const CLIENTS = {
   claude: ["Claude Code", "claude.svg"],
   codex: ["Codex", "codex.svg"],
@@ -17,6 +19,9 @@ const CLIENTS = {
   pi: ["Pi", "pi.svg"],
   dsh: ["Deepseek Harness", "dsh.svg"],
   grok: ["Grok Build", "grok.svg"],
+  agy: ["Antigravity CLI", "antigravity.svg"],
+  "agy-cli": ["Antigravity CLI", "antigravity.svg"],
+  antigravity: ["Antigravity", "antigravity.svg"],
 };
 const clientName = agent => CLIENTS[agent]?.[0] || agent;
 const clientIcon = agent => ASSETS + "agents/" + (CLIENTS[agent]?.[1] || "generic.svg");
