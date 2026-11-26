@@ -152,6 +152,22 @@ def validate(spec):
     return spec, wires
 
 
+def prune(folder, keep=128, max_age=600):
+    # A parallel render can unlink a cache file after glob and before stat.
+    cached = []
+    for path in folder.glob("*.webp"):
+        try:
+            cached.append((path.stat().st_mtime, path))
+        except FileNotFoundError:
+            pass
+    for _, old in sorted(cached, reverse=True)[keep:]:
+        try:
+            if time.time() - old.stat().st_mtime > max_age:
+                old.unlink(missing_ok=True)
+        except FileNotFoundError:
+            pass
+
+
 def render(spec, folder):
     spec, wires = validate(spec)
     paths = [w["path"] for w in wires]
@@ -214,9 +230,7 @@ def render(spec, folder):
     tmp = folder / f"{key}.{os.getpid()}.tmp"
     frames[0].save(tmp, format="WEBP", save_all=True, append_images=frames[1:], duration=durations, loop=0, lossless=True, minimize_size=False)
     tmp.replace(target)
-    for old in sorted(folder.glob("*.webp"), key=lambda p: p.stat().st_mtime, reverse=True)[128:]:
-        if time.time() - old.stat().st_mtime > 600:
-            old.unlink(missing_ok=True)
+    prune(folder)
     return out
 
 

@@ -1,6 +1,8 @@
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
+import time
 
 from PIL import Image, ImageChops
 
@@ -66,4 +68,32 @@ with tempfile.TemporaryDirectory() as temp:
             raise AssertionError("Invalid animation spec accepted")
         except ValueError:
             pass
+
+with tempfile.TemporaryDirectory() as temp:
+    folder = Path(temp)
+    now = time.time()
+    olds = []
+    for i in range(130):
+        path = folder / f"{i:024x}.webp"
+        path.write_bytes(b"x")
+        os.utime(path, (now - 1000 - i, now - 1000 - i))
+        olds.append(path)
+    gone = olds[0]
+    class Listing:
+        def glob(self, pattern):
+            found = list(folder.glob(pattern))
+            gone.unlink()
+            return found
+    animate.prune(Listing())
+    assert not gone.exists()
+    assert len(list(folder.glob("*.webp"))) == 128, "Keep the 128 newest caches once a vanished file is skipped"
+    for path in folder.glob("*.webp"):
+        path.unlink()
+    for i in range(130):
+        path = folder / f"{i:024x}.webp"
+        path.write_bytes(b"x")
+        os.utime(path, (now - 10, now - 10))
+    animate.prune(folder)
+    assert len(list(folder.glob("*.webp"))) == 130, "A cache newer than 10 minutes stays even past the cap"
+
 print("Animation self-check passed (60fps clips, round Magpie logo, S-curve arc length, 6px edges, wing phases, arrival/departure, response ring, flowing dashes, cache; native playback not simulated).")
