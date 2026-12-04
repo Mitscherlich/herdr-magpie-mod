@@ -11,8 +11,9 @@ const home = process.argv[2];
 for (const name of ["magpie-routing", "magpie-tabs"]) {
   const folder = `${home}/mods/${name}`;
   if (!exists(folder) || exists(`${folder}/.herdr-magpie-mod`)) continue;
-  const clone = name === "magpie-tabs" && JSON.parse(read(`${folder}/mod.json`)).cloned_from?.name === "tabs";
-  const original = clone && read(`${home}/mods/tabs/main.js`, "utf8").replaceAll("mods/tabs/", "mods/magpie-tabs/");
+  const source = JSON.parse(read(`${folder}/mod.json`)).cloned_from?.name;
+  const clone = name === "magpie-tabs" && ["sheet-tabs", "tabs"].includes(source);
+  const original = clone && read(`${home}/mods/${source}/main.js`, "utf8").replaceAll(`mods/${source}/`, "mods/magpie-tabs/");
   if (!clone || read(`${folder}/main.js`, "utf8") !== original) throw new Error(`Refusing to overwrite existing mod: ${folder}`);
 }
 const file = `${home}/layouts/Magpie.json`;
@@ -48,7 +49,7 @@ node --input-type=module - "$app_config" "$python" <<'JS'
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 const file = `${process.argv[2]}/layouts/Magpie.json`, layout = JSON.parse(readFileSync(file));
 function visit(node) {
-  if (node.id === "routing") node.content.props = { python: process.argv[3] };
+  if (node.id === "routing") node.content.props = { ...node.content.props, python: process.argv[3] };
   for (const child of node.children || []) visit(child);
 }
 visit(layout);

@@ -1,6 +1,6 @@
 import { View, div, svg, image, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, Popover } from "gpui-base";
-import { layout, run, theme, nextCommand, appHome, exec, machines, spaces, window as hostWindow } from "herdr";
+import { checking, layout, props, run, theme, nextCommand, appHome, exec, machines, spaces, window as hostWindow } from "herdr";
 import { source, seat, ok, mergeTrace, staged, seats, stateOf, geometry, curve, way, destination, speed, placed } from "./routes.js";
 import { readTrace } from "./trace.js";
 
@@ -29,6 +29,7 @@ const clientIcon = agent => ASSETS + "agents/" + (CLIENTS[agent]?.[1] || "generi
 const TINTED = new Set(["grok"]);
 function find(n, id) { if (n?.id === id) return n; for (const c of n?.children || []) { const found = find(c, id); if (found) return found; } return null; }
 function shown() { const root = layout(); return !find(root, "panel")?.hidden && find(root, "panel-body")?.active === "routing"; }
+function activeWindow() { const w = hostWindow(); return Boolean(w?.active && w.visible !== false); }
 const number = n => (n || 0).toLocaleString();
 const compact = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
 const time = text => { const d = new Date(text); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":"); };
@@ -36,13 +37,16 @@ const label = (text, size, c) => div().text_size(size).text_color(c).child(text)
 const stop = (_e, cx) => cx.stop_propagation();
 
 export default class Routing extends View {
-  init(props, cx) {
+  init(_props, cx) {
+    const options = props();
     this.routes = new Map(); this.seq = 0; this.flights = new Map(); this.waiters = new Map();
-    this.python = props?.python || "python3"; this.trip = 0; this.width = 420; this.totals = {}; this.error = null; this.masked = true; this.connected = false; this.handle = cx.focus_handle();
+    this.bare = options?.bare === true;
+    this.python = options?.python || "python3"; this.trip = 0; this.width = 420; this.totals = {}; this.error = null; this.masked = true; this.connected = false; this.handle = cx.focus_handle();
     this.played = new Set(); this.fresh = new Set();
     const space = spaces().find(s => s.active);
     this.space = space?.id; this.tab = space?.tabs.find(t => t.active)?.id;
     this.machine = space?.machine ?? null; this.connection = 0; this.machineMenu = false;
+    if (checking()) return;
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
@@ -55,7 +59,7 @@ export default class Routing extends View {
     // Data deadlines only: no JavaScript animation ticks.
     cx.timer.every(1000, cx => {
       if (!shown()) { this.clearFlights(); return; }
-      if (!hostWindow().active) this.clearFlights();
+      if (!activeWindow()) this.clearFlights();
       else this.startFlights(cx);
       this.updateFlow(cx);
       if ([...this.routes.values()].some(r => !r.done || this.now() - Date.parse(r.time) - (r.ms || 0) < 13000)) cx.notify();
@@ -132,7 +136,7 @@ export default class Routing extends View {
     return { rs, ids, ws: rows, g: geometry(this.width - 54, ids, rows) };
   }
   startFlights(cx) {
-    if (this.picked || !this.connected || !shown() || !hostWindow().active) return;
+    if (this.picked || !this.connected || !shown() || !activeWindow()) return;
     const ids = new Set(this.stage().map(source));
     for (const r of this.routes.values()) {
       if (this.flights.size >= 4) break;
@@ -181,7 +185,7 @@ export default class Routing extends View {
   }
 
   updateFlow(cx) {
-    if (!shown() || !this.connected || this.picked || !hostWindow().active || this.flowBusy) return;
+    if (!shown() || !this.connected || this.picked || !activeWindow() || this.flowBusy) return;
     const { rs, g } = this.model(), wires = [];
     for (const r of rs) if (!r.done) for (const tr of r.tries.filter(tr => !tr.done)) {
       const a = g.agents.get(source(r)), row = g.rows.get(seat(tr));
@@ -196,19 +200,19 @@ export default class Routing extends View {
     cx.spawn(async cx => {
       try {
         const clip = await this.clip({ kind: "flow", wires: wires.map(({ path, color }) => ({ path, color })), duration: 700 });
-        if (generation === this.connection && this.flowKey === key && shown() && this.connected && !this.picked && hostWindow().active) this.flow = { ...clip, id: ++this.trip };
+        if (generation === this.connection && this.flowKey === key && shown() && this.connected && !this.picked && activeWindow()) this.flow = { ...clip, id: ++this.trip };
       } catch (e) { if (generation === this.connection) this.animationError = String(e); }
       finally { this.flowBusy = false; cx.notify(); }
     });
   }
 
   async travel(f, kind, ms, cx) {
-    if (f.stopped || !shown() || !hostWindow().active) return;
+    if (f.stopped || !shown() || !activeWindow()) return;
     const { g } = this.model(), paths = way(g, f.from, f.tr ? seat(f.tr) : null, kind), t = theme();
     if (!paths) throw new Error("Routing flight has no matching seat");
     f.visible = false; f.held = false; cx.notify();
-    const clip = await this.clip({ kind: "flight", paths, duration: ms, color: t.ansi6, foreground: t.foreground, background: t.surface, back: f.back, error: f.failed ? t.ansi1 : null });
-    if (f.stopped || !shown() || !hostWindow().active) return;
+    const clip = await this.clip({ kind: "flight", paths, duration: ms, color: t.ansi6, foreground: t.foreground, background: this.bare ? t.background : t.surface, back: f.back, error: f.failed ? t.ansi1 : null });
+    if (f.stopped || !shown() || !activeWindow()) return;
     f.clip = { ...clip, id: ++this.trip }; f.visible = true; cx.notify();
     // GPUI loops decoded frames even for a one-shot WebP. Remove during its
     // held final frame, before it can briefly jump back to the departure.
@@ -218,7 +222,7 @@ export default class Routing extends View {
 
   replay(cx) {
     const r = this.selected() || [...this.routes.values()].sort((a, b) => b.id - a.id).find(r => r.done && r.tries.length);
-    if (!r?.tries.length || this.replaying || !hostWindow().active) return;
+    if (!r?.tries.length || this.replaying || !activeWindow()) return;
     this.clearFlights(); this.picked = r.id; this.replaying = true;
     const f = { id: r.id, from: source(r), tr: r.tries[0], back: false, held: false, visible: false };
     this.flights.set(r.id, f);
@@ -364,6 +368,7 @@ export default class Routing extends View {
   }
 
   render(cx) {
+    this.bare = props()?.bare === true;
     const space = spaces().find(s => s.active), tab = space?.tabs.find(t => t.active)?.id;
     if (space && (this.space !== space.id || this.tab !== tab)) {
       this.space = space.id; this.tab = tab;
@@ -381,11 +386,14 @@ export default class Routing extends View {
     if (this.animationError) content.child(label(`Animation: ${this.animationError}`, 11, t.ansi1));
     const mode = this.replaying ? "Replay" : this.picked ? "Selected" : `${live.length} live`;
     const footer = `${this.machine === null ? "" : this.machine + " · "}127.0.0.1:3425 · pid ${this.pid || "—"} · ${this.serves || "app"} · ${number(this.totals.requests)} calls · ${number(this.totals.rerouted)} retried`;
-    return v_flex().id("routing-root").size_full().min_w(0).bg(t.surface).rounded(10).border(1).border_color(t.border).track_focus(this.handle)
+    return v_flex().id("routing-root").size_full().min_w(0)
+      .when(!this.bare, el => el.bg(t.surface).rounded(10).border(1).border_color(t.border)).track_focus(this.handle)
       .on_size_change((size, cx) => { if (this.width !== size.width) { this.width = size.width; this.clearFlights(); this.startFlights(cx); this.updateFlow(cx); cx.notify(); } })
       .on_key_down((e, cx) => { if (e.key === "escape") { this.machineMenu = false; this.clearFlights(); this.picked = null; this.startFlights(cx); this.updateFlow(cx); cx.notify(); } })
-      .child(h_flex().id("routing-header").h(42).flex_none().min_w(0).px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(svg(ASSETS + "routing.svg").size(14).flex_none().text_color(t.muted)).child(label("Magpie", 13, t.foreground).font_semibold().flex_none())
+      .child(h_flex().id("routing-header").h(this.bare ? 32 : 42).flex_none().min_w(0).px(14).gap(8).items_center()
+        .when(this.bare, el => el.text_size(12.5)).when(!this.bare, el => el.border_b(1).border_color(t.border))
+        .child(svg(ASSETS + "routing.svg").size(14).flex_none().text_color(t.muted))
+        .child(label("Magpie", this.bare ? 12.5 : 13, t.foreground).when(this.bare, el => el.font_medium()).when(!this.bare, el => el.font_semibold()).flex_none())
         .child(this.dot("routing-live", this.connected ? live.length ? t.working : t.done : t.dim))
         .child(div().flex_1().min_w(0).when(this.width >= 368, el => el.child(label(mode, 10.5, t.muted))))
         .child(this.machinePicker())

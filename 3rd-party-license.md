@@ -7,15 +7,16 @@ third-party code and assets listed below retain their upstream licenses.
 
 | Component | Included material | License | Upstream |
 | --- | --- | --- | --- |
-| Herdr App 0.1.14 | Modified Tabs mod, main layout, and copied window controls | Apache-2.0; glyph notices below also apply | [Source and license](https://github.com/herdrdev/herdr-app/tree/2405bf388c568c3ed479f05b8e405ccfa44b3f2c) |
-| GPUI Shell / GPUI Kit 0.7.1 | Generated `gpui-kit.d.ts` declarations and editor configuration in both mod directories | Apache-2.0 | [Source and license](https://github.com/herdrdev/herdr-app/tree/2405bf388c568c3ed479f05b8e405ccfa44b3f2c/vendor/gpui-kit) |
+| Herdr App 0.1.20 | Modified `sheet-tabs` mod, copied sidebar helper and tab-joining SVGs, Sheet main layout, and window controls | Apache-2.0; glyph notices below also apply | [Source and license](https://github.com/herdrdev/herdr-app/tree/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e) |
+| GPUI Shell / GPUI Kit 0.7.1 (Herdr App 0.1.20) | Refreshed generated `gpui-kit.d.ts` declarations and editor configuration in both mod directories | Apache-2.0 | [Source and license](https://github.com/herdrdev/herdr-app/tree/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e/vendor/gpui-kit) |
 | Magpie | Adapted routing logic and animation, Magpie logo, and agent/provider artwork in `mods/magpie-routing/` | MIT, with the additional icon notices below | [Source and license](https://github.com/yetone/magpie/tree/cd0ba05c216c924ef7f962c25111c0293814b45b) |
 | LobeHub Icons | Agent and provider SVG artwork copied through Magpie | MIT | [Source and license](https://github.com/lobehub/lobe-icons/tree/ea434b96e75813517b377825e01c0df61dee8836) |
-| Lucide / Feather | Glyphs supplied with Herdr's controls and related icon notices | ISC / MIT | [Herdr's icon notices](https://github.com/herdrdev/herdr-app/blob/2405bf388c568c3ed479f05b8e405ccfa44b3f2c/defaults/icons/LICENSE-Lucide.txt) |
+| Lucide / Feather | Glyphs supplied with Herdr's controls and related icon notices | ISC / MIT | [Herdr's icon notices](https://github.com/herdrdev/herdr-app/blob/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e/defaults/icons/LICENSE-Lucide.txt) |
 
-The Tabs mod was modified to add the Routing panel controls. The cloned layout
-was modified to add the panel, use the modified Tabs mod, and change its width,
-name, and preview; its modification notice is in
+The `sheet-tabs` mod was modified to add the Routing panel controls and account
+for them when collapsing panel labels and icons on narrow windows. The cloned
+Sheet layout was modified to add the bare panel, use the modified `sheet-tabs`
+mod, and change its width, name, and preview; its modification notice is in
 `layouts/Magpie.json.license`. Magpie's routing and animation code was
 adapted for GPUI and Python. The copied Crush PNG has had timestamp metadata
 removed without changing its pixels.

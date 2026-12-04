@@ -23,17 +23,20 @@ function element(kind, extra) {
   } });
   return proxy;
 }
-const tasks = [], cx = { spawn: fn => tasks.push(fn), timer: { every() {} }, focus_handle: () => ({ focus() {} }), phase: () => "event", notify() {} };
+const tasks = [], timers = [], cx = { spawn: fn => tasks.push(fn), timer: { every: (_ms, fn) => timers.push(fn), after() {} }, focus_handle: () => ({ focus() {} }), phase: () => "event", notify() {}, stop_propagation() {} };
 const renderCx = { ...cx, phase: () => "render", notify() { assert.fail("render must not request another render"); } };
 const path = { move_to() { return this; }, line_to() { return this; }, cubic_bezier_to() { return this; }, dash_array() { return this; }, build() { return {}; } };
-const theme = new Proxy({}, { get: () => "#888888" });
+const theme = new Proxy({ background: "#111111", surface: "#222222" }, { get: (target, key) => target[key] ?? "#888888" });
 const sandbox = vm.createContext({
   View: class {}, div: () => element("div"), svg: src => element("svg", { src }), image: src => element("image", { src }),
   v_flex: () => element("column"), h_flex: () => element("row"), PathBuilder: { stroke: () => path },
   Popover: { new: () => element("popover") },
   Scrollbar: { horizontal: () => element("scrollbar"), vertical: () => element("scrollbar") },
   window: { paint_path: () => element("path") }, theme: () => theme,
-  hostWindow: () => ({ active: sandbox.active }), appHome: () => tmpdir(), exec: () => new Promise(() => {}),
+  hostWindow: () => sandbox.host === undefined ? { active: sandbox.active } : sandbox.host,
+  checking: () => sandbox.checkingMode === true,
+  props: () => sandbox.modProps,
+  appHome: () => tmpdir(), exec: () => new Promise(() => {}),
   machines: () => [{ name: null, layout: "ready" }, { name: "example-remote", layout: "ready" }, { name: "offline", layout: "unavailable" }],
   spaces: () => sandbox.sessions,
   layout: () => ({ children: [{ id: "panel", hidden: false }, { id: "panel-body", active: "routing" }] }), run() {},
@@ -55,6 +58,55 @@ function inspect(root) {
   }
   return ids;
 }
+function byId(root, id) {
+  if (!root || typeof root !== "object") return null;
+  if (root.calls.some(([key, args]) => key === "id" && args[0] === id)) return root;
+  for (const child of root.nodes) {
+    const found = byId(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+const call = (node, method) => node.calls.find(([key]) => key === method)?.[1];
+
+sandbox.checkingMode = true;
+sandbox.host = null;
+sandbox.modProps = { bare: true };
+const checked = new sandbox.Routing(), taskCount = tasks.length, timerCount = timers.length;
+checked.init(undefined, cx);
+assert.equal(tasks.length, taskCount, "check mode must not start command or trace tasks");
+assert.equal(timers.length, timerCount, "check mode must not register background timers");
+assert(inspect(checked.render(renderCx)).has("routing-root"), "check mode renders without a host window");
+checked.close();
+sandbox.checkingMode = false;
+sandbox.host = undefined;
+for (const bare of [true, false, undefined]) {
+  const view = new sandbox.Routing();
+  sandbox.modProps = { bare, python: "/runtime/python3" };
+  view.init(undefined, cx);
+  assert.equal(view.python, "/runtime/python3", "layout props come from the Herdr host");
+  const root = view.render(renderCx), header = byId(root, "routing-header");
+  assert.equal(call(root, "rounded")?.[0], bare ? undefined : 10);
+  assert.equal(call(root, "border")?.[0], bare ? undefined : 1);
+  assert.equal(call(root, "bg")?.[0], bare ? undefined : theme.surface);
+  assert.equal(call(header, "h")[0], bare ? 32 : 42);
+  assert.equal(call(header, "border_b")?.[0], bare ? undefined : 1);
+  if (bare) {
+    assert.equal(call(header, "text_size")[0], 12.5);
+    const title = header.nodes.find(node => node.nodes?.includes("Magpie"));
+    assert(call(title, "font_medium"));
+    for (const id of ["routing-machine-picker", "routing-close"]) assert(call(byId(header, id), "h")[0] <= 32);
+  }
+  view.close();
+}
+sandbox.modProps = { bare: true };
+const retained = new sandbox.Routing();
+retained.init(undefined, cx);
+assert.equal(call(byId(retained.render(renderCx), "routing-header"), "h")[0], 32);
+sandbox.modProps = { bare: false };
+assert.equal(call(byId(retained.render(renderCx), "routing-header"), "h")[0], 42, "retained copies follow current layout props");
+retained.close();
+sandbox.modProps = undefined;
 assert(inspect(sandbox.view.render(renderCx)).has("routing-root"));
 const now = Date.now();
 const base = { id: 1, agent: "codex", model: "p/m", provider: "p", time: new Date(now).toISOString(), done: false, order: [{ id: "p", provider: "p", name: "Provider", model: "m" }], tries: [{ id: "p", model: "m", done: false }] };
@@ -123,9 +175,37 @@ assert.equal(clips.length, 1, "GPUI owns every flight frame, no JS path animatio
 assert.equal(clips[0].paths.length, 1);
 assert.equal(moving.visible, false);
 assert.equal(sleeps[0], 1900, "remove in the held tail before native image playback loops to the departure");
+for (const bare of [true, false]) {
+  const view = new sandbox.Routing(), specs = [];
+  sandbox.modProps = { bare };
+  view.init(undefined, cx);
+  view.routes.set(20, sandbox.whole({ ...base, id: 20 }));
+  view.clip = async spec => { specs.push(spec); return { path: "test.webp", duration: spec.duration + 550 }; };
+  await view.travel({ ...moving, back: true }, "back", 1400, { notify() {}, async sleep() {} });
+  assert.equal(specs[0].background, bare ? theme.background : theme.surface, "response ring must blend into the bare/standalone stage");
+  view.close();
+}
+sandbox.modProps = undefined;
 sandbox.active = false;
 await sandbox.view.travel(moving, "out", 1400, { notify() {}, sleep() {} });
 assert.equal(clips.length, 1, "background windows do not consume a one-shot clip while native playback is paused");
+sandbox.active = true;
+for (const host of [null, { active: true, visible: false }]) {
+  sandbox.host = host;
+  const taskCount = tasks.length;
+  sandbox.view.clearFlights();
+  sandbox.view.routes.set(20, sandbox.whole({ ...base, id: 20 }));
+  sandbox.view.startFlights(cx);
+  sandbox.view.updateFlow(cx);
+  sandbox.view.replay(cx);
+  await sandbox.view.travel(moving, "out", 1400, { notify() {}, sleep() {} });
+  assert.equal(tasks.length, taskCount, "absent or hidden windows must not schedule animations");
+  assert.equal(clips.length, 1, "absent or hidden windows must not generate a clip");
+  assert(inspect(sandbox.view.render(renderCx)).has("routing-root"));
+  timers[0](cx);
+  assert.equal(sandbox.view.flights.size, 0, "timer clears flights without an active visible window");
+}
+sandbox.host = undefined;
 const reads = [];
 sandbox.readTrace = (machine, seq, wait) => new Promise((resolve, reject) => reads.push({ machine, seq, wait, resolve, reject }));
 const switched = new sandbox.Routing();
@@ -279,4 +359,92 @@ assert(!labels.includes("agy") && !labels.includes("agy-cli"), "agy and agy-cli 
 assert(srcs.includes("mods/magpie-routing/agents/generic.svg"));
 assert(labels.includes("unknown-client"));
 named.close();
-console.log("Routing render self-check passed (documented API, request states, narrow/wide, flights, session machine following, manual override, stale polls, title-bar picker, animation argument privacy).");
+console.log("Routing render self-check passed (documented API, bare/standalone, check mode, absent/hidden windows, request states, narrow/wide, flights, session machine following, manual override, stale polls, title-bar picker, animation argument privacy).");
+
+const stored = new Map(), sharedState = new Map([["layout", "Magpie"]]), commands = [];
+const tabsRoot = JSON.parse(await source("../layouts/Magpie.json"));
+function layoutNode(node, id) {
+  if (node.id === id) return node;
+  for (const child of node.children ?? []) {
+    const found = layoutNode(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+const panel = layoutNode(tabsRoot, "panel"), body = layoutNode(tabsRoot, "panel-body");
+const tabsSandbox = vm.createContext({
+  View: class {}, div: () => element("div"), svg: src => element("svg", { src }), image: src => element("image", { src }),
+  Button: { new: id => element("button").id(id) }, h_flex: () => element("row"),
+  Scrollbar: { horizontal: () => element("scrollbar") }, ScrollHandle: { new: () => ({ scroll_to_item() {} }) },
+  spaces: () => tabsSandbox.sessions, panes: () => [], theme: () => theme,
+  window: () => tabsSandbox.host, checking: () => tabsSandbox.checkingMode === true,
+  settings: () => ({ zoom: 1 }), layout: () => tabsRoot, layoutOptions: () => ({}),
+  shared: key => sharedState.get(key), setShared: (key, value) => sharedState.set(key, value),
+  localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+  run: (command, args) => {
+    commands.push([command, args]);
+    if (command === "layout.select") body.active = args.child;
+    if (command === "layout.show" || command === "layout.hide") layoutNode(tabsRoot, args.id).hidden = command === "layout.hide";
+  },
+  openOverlay() {}, Date,
+});
+tabsSandbox.sessions = [{ id: "first-space", active: true, machine: null, tabs: [{ id: "first-tab", active: true, name: "Terminal", named: false, status: "idle" }] }];
+tabsSandbox.host = { platform: "macos", titlebar: "none", buttons: false, fullscreen: false, active: true, visible: true };
+const sidebar = await source("../mods/magpie-tabs/sidebar.js");
+const tabsSource = (await source("../mods/magpie-tabs/main.js")).replace(/^import .*;\n/gm, "").replace("export default class Tabs", "class Tabs");
+vm.runInContext(sidebar.replace(/^import .*;\n/gm, "").replaceAll("export ", "") + "\n" + tabsSource + "\nglobalThis.Tabs = Tabs;", tabsSandbox);
+const tabs = new tabsSandbox.Tabs();
+tabs.init();
+for (const panels of [undefined, ["files", "changes", "routing"]]) {
+  sharedState.set("workspace.panels", panels);
+  for (const [width, labels, icons] of [[900, true, true], [397, true, true], [396, false, true], [257, false, true], [256, false, false], [150, false, false]]) {
+    tabs.rowWidth = width;
+    const tree = tabs.render(cx), ids = inspect(tree);
+    for (const id of ["files", "changes", "routing"]) {
+      assert.equal(ids.has(`panel-${id}`), icons, `all panel icons collapse together at ${width}px, including pre-enabled Routing`);
+      if (icons) assert.equal(byId(tree, `panel-${id}`).nodes.some(node => typeof node === "string"), labels, `panel label space includes Routing at ${width}px`);
+    }
+  }
+}
+sharedState.delete("workspace.panels");
+tabs.rowWidth = 900;
+call(byId(tabs.render(cx), "panel-routing"), "on_click")[0]({}, cx);
+assert.equal(panel.hidden, false);
+assert.equal(body.active, "routing");
+assert.equal(JSON.parse(stored.get("panels"))["first-space"], "routing");
+tabs.render(cx);
+tabsSandbox.sessions[0].id = "second-space";
+tabs.render(cx);
+assert.equal(panel.hidden, true, "a new space starts without a panel");
+tabsSandbox.sessions[0].id = "first-space";
+tabs.render(cx);
+assert.equal(panel.hidden, false, "returning to a space restores Routing");
+assert.equal(body.active, "routing");
+call(byId(tabs.render(cx), "panel-routing"), "on_click")[0]({}, cx);
+assert.equal(panel.hidden, true, "pressing the active Routing button closes the panel");
+assert.equal(JSON.parse(stored.get("panels"))["first-space"], null);
+
+for (const host of [null, { platform: "windows", titlebar: "none", buttons: true, maximized: false, active: true, visible: true }]) {
+  tabsSandbox.host = host;
+  const tree = tabs.render(cx);
+  inspect(tree);
+  const assets = [];
+  (function walk(node) {
+    if (!node || typeof node !== "object") return;
+    if ((node.kind === "svg" || node.kind === "image") && node.src.startsWith("mods/magpie-tabs/")) assets.push(node.src);
+    for (const child of node.nodes) walk(child);
+  })(tree);
+  for (const asset of assets) await source("../" + asset);
+  if (host?.buttons) {
+    assert(assets.includes("mods/magpie-tabs/win-min.svg"));
+    assert(assets.includes("mods/magpie-tabs/win-max.svg"));
+    assert(assets.includes("mods/magpie-tabs/win-close.svg"));
+  }
+}
+tabsSandbox.checkingMode = true;
+const saved = JSON.stringify([...stored]);
+const checkedTabs = new tabsSandbox.Tabs();
+checkedTabs.init();
+checkedTabs.render(cx);
+assert.equal(JSON.stringify([...stored]), saved, "native check does not save panel choices");
+console.log("Sheet tabs render self-check passed (documented API, responsive labels/icons including Routing, panel toggle, per-space restore, null window, self-contained assets, check mode).");
