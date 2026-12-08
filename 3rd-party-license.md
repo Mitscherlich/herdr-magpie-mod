@@ -10,6 +10,7 @@ third-party code and assets listed below retain their upstream licenses.
 | Herdr App 0.1.20 | Modified `sheet-tabs` mod, copied sidebar helper and tab-joining SVGs, Sheet main layout, and window controls | Apache-2.0; glyph notices below also apply | [Source and license](https://github.com/herdrdev/herdr-app/tree/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e) |
 | GPUI Shell / GPUI Kit 0.7.1 (Herdr App 0.1.20) | Refreshed generated `gpui-kit.d.ts` declarations and editor configuration in both mod directories | Apache-2.0 | [Source and license](https://github.com/herdrdev/herdr-app/tree/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e/vendor/gpui-kit) |
 | Magpie | Adapted routing logic and animation, Magpie logo, and agent/provider artwork in `mods/magpie-routing/` | MIT, with the additional icon notices below | [Source and license](https://github.com/yetone/magpie/tree/cd0ba05c216c924ef7f962c25111c0293814b45b) |
+| Oh My Pi | OMP agent artwork in `mods/magpie-routing/agents/omp.svg` | MIT | [Source and license](https://github.com/can1357/oh-my-pi/tree/2be354322dee0cdd95bc42fc61c72ef9767b653b) |
 | LobeHub Icons | Agent and provider SVG artwork copied through Magpie | MIT | [Source and license](https://github.com/lobehub/lobe-icons/tree/ea434b96e75813517b377825e01c0df61dee8836) |
 | Lucide / Feather | Glyphs supplied with Herdr's controls and related icon notices | ISC / MIT | [Herdr's icon notices](https://github.com/herdrdev/herdr-app/blob/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e/defaults/icons/LICENSE-Lucide.txt) |
 
@@ -19,7 +20,8 @@ Sheet layout was modified to add the bare panel, use the modified `sheet-tabs`
 mod, and change its width, name, and preview; its modification notice is in
 `layouts/Magpie.json.license`. Magpie's routing and animation code was
 adapted for GPUI and Python. The copied Crush PNG has had timestamp metadata
-removed without changing its pixels.
+removed without changing its pixels. The copied OMP SVG has been given a square
+view box without changing its artwork.
 
 GPUI copyright notice: Copyright 2024 - 2026 Longbridge <https://longbridge.com>.
 The applicable Apache-2.0, MIT, and ISC texts and attribution notices follow.
@@ -255,6 +257,32 @@ Applies to the Herdr App and GPUI material listed above.
 MIT License
 
 Copyright (c) 2026 yetone
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Oh My Pi — MIT
+
+```text
+MIT License
+
+Copyright (c) 2025 Mario Zechner
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

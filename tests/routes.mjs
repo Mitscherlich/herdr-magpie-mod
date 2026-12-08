@@ -48,6 +48,7 @@ for (const id of ["codex", "claude", "crush", "opencode"]) { const c = color(id,
 assert.equal(given.get("codex"), "#858ad7");
 assert.equal(color("dsh", new Map()), "#00a6b0", "Deepseek Harness keeps a fixed route color");
 assert.equal(color("grok", new Map()), "#5e95d7", "Grok Build keeps a fixed route color");
+assert.equal(color("omp", new Map()), "#5aa66c", "Oh My Pi shares Pi's route hue");
 assert.equal(color("agy", new Map()), "#bd8638", "Antigravity CLI keeps a fixed route color");
 assert.equal(color("agy-cli", new Map()), "#bd8638", "agy-cli is the same Antigravity CLI client");
 assert.equal(color("antigravity", new Map()), "#bd8638", "Antigravity keeps a fixed route color");

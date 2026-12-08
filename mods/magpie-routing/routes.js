@@ -1,6 +1,6 @@
 // Ported from Magpie's Routing page (MIT, Copyright (c) 2026 yetone).
 export const PALETTE = ["#d97757", "#bd8638", "#a59234", "#849e4a", "#5aa66c", "#25a98f", "#00a6b0", "#2e9fc9", "#5e95d7", "#858ad7", "#a47fca", "#bb77b1"];
-const HUES = { claude: 0, codex: 9, gemini: 7, copilot: 10, cursor: 5, opencode: 2, crush: 11, goose: 3, pi: 4, dsh: 6, grok: 8, agy: 1, "agy-cli": 1, antigravity: 1 };
+const HUES = { claude: 0, codex: 9, gemini: 7, copilot: 10, cursor: 5, opencode: 2, crush: 11, goose: 3, pi: 4, omp: 4, dsh: 6, grok: 8, agy: 1, "agy-cli": 1, antigravity: 1 };
 export const source = r => r.agent + (r.callerKey ? "\u0001" + r.callerKey : "");
 export const seat = w => w.id + "\u0001" + (w.model || "");
 export const ok = tr => tr.status > 0 && tr.status < 400 && !tr.fail && !tr.error;

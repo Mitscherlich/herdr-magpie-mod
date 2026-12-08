@@ -5,7 +5,8 @@ import { source, seat, ok, mergeTrace, staged, seats, stateOf, geometry, curve, 
 import { readTrace } from "./trace.js";
 
 const ASSETS = "mods/magpie-routing/";
-// Icon files are Magpie's agent artwork. dsh uses deepseek-color.svg.
+// Agent artwork comes from Magpie except omp.svg, which comes from Oh My Pi.
+// dsh uses deepseek-color.svg.
 // Grok Build's id is grok and its icon is xai.svg; Magpie has no grok-build file.
 // Antigravity's app id is antigravity. Its CLI is agy; a token or User-Agent
 // that says agy-cli is that same CLI. Both use antigravity-color.svg.
@@ -17,6 +18,7 @@ const CLIENTS = {
   gemini: ["Gemini", "gemini.svg"],
   cursor: ["Cursor", "cursor.svg"],
   pi: ["Pi", "pi.svg"],
+  omp: ["Oh My Pi", "omp.svg"],
   dsh: ["Deepseek Harness", "dsh.svg"],
   grok: ["Grok Build", "grok.svg"],
   agy: ["Antigravity CLI", "antigravity.svg"],

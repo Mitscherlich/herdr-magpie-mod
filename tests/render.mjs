@@ -332,6 +332,7 @@ named.routes.set(6, sandbox.whole({ ...base, id: 6, agent: "grok" }));
 named.routes.set(7, sandbox.whole({ ...base, id: 7, agent: "agy" }));
 named.routes.set(8, sandbox.whole({ ...base, id: 8, agent: "agy-cli" }));
 named.routes.set(9, sandbox.whole({ ...base, id: 9, agent: "antigravity" }));
+named.routes.set(10, sandbox.whole({ ...base, id: 10, agent: "omp" }));
 const namedTree = named.render(renderCx);
 const srcs = [], labels = [], glyphs = [];
 (function walk(node) {
@@ -356,6 +357,11 @@ assert(srcs.includes(antigravityIcon), "Antigravity uses Magpie's colored icon")
 assert(labels.includes("Antigravity CLI"));
 assert(labels.includes("Antigravity"));
 assert(!labels.includes("agy") && !labels.includes("agy-cli"), "agy and agy-cli show Antigravity CLI, not the raw id");
+const ompIcon = "mods/magpie-routing/agents/omp.svg";
+assert(srcs.includes(ompIcon), "omp uses Oh My Pi's official icon");
+await source("../" + ompIcon);
+assert(labels.includes("Oh My Pi"));
+assert(!labels.includes("omp"), "omp shows its full client name, not the raw id");
 assert(srcs.includes("mods/magpie-routing/agents/generic.svg"));
 assert(labels.includes("unknown-client"));
 named.close();
