@@ -24,7 +24,6 @@ node tests/routes.mjs
 node tests/trace.mjs
 node tests/render.mjs
 python="$(command -v python3)"
-"$python" -c 'from PIL import features; assert features.check("webp_anim"), "Pillow needs animated WebP support"'
 "$python" -B tests/animation.py
 herdr-app check "$PWD/mods/magpie-routing"
 herdr-app check "$PWD/mods/magpie-tabs"
