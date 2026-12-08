@@ -19,6 +19,7 @@ const CLIENTS = {
   cursor: ["Cursor", "cursor.svg"],
   pi: ["Pi", "pi.svg"],
   omp: ["Oh My Pi", "omp.svg"],
+  kimi: ["Kimi Code", "kimi.svg"],
   dsh: ["Deepseek Harness", "dsh.svg"],
   grok: ["Grok Build", "grok.svg"],
   agy: ["Antigravity CLI", "antigravity.svg"],
@@ -28,7 +29,7 @@ const CLIENTS = {
 const clientName = agent => CLIENTS[agent]?.[0] || agent;
 const clientIcon = agent => ASSETS + "agents/" + (CLIENTS[agent]?.[1] || "generic.svg");
 // One-color glyphs follow the theme text color. image() would paint currentColor black.
-const TINTED = new Set(["grok"]);
+const TINTED = new Set(["grok", "kimi"]);
 function find(n, id) { if (n?.id === id) return n; for (const c of n?.children || []) { const found = find(c, id); if (found) return found; } return null; }
 function shown() { const root = layout(); return !find(root, "panel")?.hidden && find(root, "panel-body")?.active === "routing"; }
 function activeWindow() { const w = hostWindow(); return Boolean(w?.active && w.visible !== false); }
